@@ -173,6 +173,21 @@ public class AuthService
     }
 
     @Transactional
+    public void logout(String rawRefreshToken)
+    {
+        if (rawRefreshToken == null || !jwt.validRefresh(rawRefreshToken))
+        {
+            return;
+        }
+
+        String email = jwt.email(rawRefreshToken);
+        int tokenVersion = jwt.tokenVersion(rawRefreshToken);
+        users.findByEmailIgnoreCase(email)
+                .filter(user -> user.getTokenVersion() == tokenVersion)
+                .ifPresent(this::deactivateSessions);
+    }
+
+    @Transactional
     public Map<String, Object> verify(String rawToken)
     {
         if (rawToken == null || rawToken.isBlank())

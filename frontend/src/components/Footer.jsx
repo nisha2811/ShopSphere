@@ -21,7 +21,7 @@ export default function Footer()
           </Link>
 
           <p className="footer-description">
-            A modern e-commerce platform designed to make online shopping simple, secure, and convenient.
+            A next-generation e-commerce platform designed to make online shopping effortless, reliable, and enjoyable.
           </p>
         </div>
 
@@ -66,7 +66,7 @@ export default function Footer()
 
           <div className="contact-item">
             <Mail size={16} />
-            <span>support@shopsphere.local</span>
+            <span>support@shopsphere.com</span>
           </div>
 
           <div className="contact-item">

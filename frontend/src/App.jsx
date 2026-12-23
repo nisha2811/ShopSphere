@@ -29,6 +29,8 @@ import AdminCustomers from './pages/AdminCustomers';
 
 import FAQ from './pages/FAQ';
 import ShippingDelivery from './pages/ShippingDelivery';
+import Support from './pages/Support';
+import AdminOperations from './pages/AdminOperations';
 
 
 /**
@@ -181,6 +183,15 @@ export default function App() {
           />
 
           <Route
+            path="/support"
+            element={
+              <ProtectedRoute>
+                <Support />
+              </ProtectedRoute>
+            }
+          />
+
+          <Route
             path="/forgot-password"
             element={<Forgot />}
           />
@@ -300,6 +311,15 @@ export default function App() {
             }
           />
 
+          <Route
+            path="/admin/operations"
+            element={
+              <ProtectedRoute role="ADMIN">
+                <AdminOperations />
+              </ProtectedRoute>
+            }
+          />
+
 
           {/* =========================
               INVALID / UNKNOWN ROUTES
@@ -315,7 +335,11 @@ export default function App() {
 
       <Footer />
 
-      <Toaster position="top-right" />
+      <Toaster
+        position="top-right"
+        theme={dark ? 'dark' : 'light'}
+        toastOptions={{ className: 'shopsphere-toast' }}
+      />
     </>
   );
 }

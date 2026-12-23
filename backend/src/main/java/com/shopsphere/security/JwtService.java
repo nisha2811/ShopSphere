@@ -1,6 +1,7 @@
 package com.shopsphere.security;
 
 import io.jsonwebtoken.Claims;
+import io.jsonwebtoken.JwtException;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.security.Keys;
 import java.nio.charset.StandardCharsets;
@@ -79,7 +80,7 @@ public class JwtService
         {
             return expectedType.equals(parse(token).get("type", String.class));
         }
-        catch (Exception ignored)
+        catch (JwtException | IllegalArgumentException ignored)
         {
             return false;
         }

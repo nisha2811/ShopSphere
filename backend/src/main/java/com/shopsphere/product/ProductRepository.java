@@ -51,12 +51,12 @@ public interface ProductRepository extends JpaRepository<Product, UUID>
 
           AND (
                 :min IS NULL
-                OR p.price >= :min
+                OR COALESCE(p.discountPrice, p.price) >= :min
               )
 
           AND (
                 :max IS NULL
-                OR p.price <= :max
+                OR COALESCE(p.discountPrice, p.price) <= :max
               )
         """)
     Page<Product> search(

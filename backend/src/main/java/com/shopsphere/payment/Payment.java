@@ -1,93 +1,45 @@
 package com.shopsphere.payment;
 
-import jakarta.persistence.*;
 import com.fasterxml.jackson.annotation.JsonIgnore;
-import lombok.*;
 import com.shopsphere.order.Order;
-import java.math.*;
-import java.time.*;
-import java.util.*;
+import jakarta.persistence.*;
+import java.math.BigDecimal;
+import java.time.Instant;
+import java.util.UUID;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
 
 @Entity
 @Table(name = "payments")
 @Getter
 @Setter
 @NoArgsConstructor
-public class Payment
-{
+public class Payment {
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
-    UUID id;
+    private UUID id;
 
     @JsonIgnore
     @OneToOne(optional = false)
-    Order order;
+    private Order order;
 
     @Enumerated(EnumType.STRING)
-    PaymentStatus status;
+    private PaymentStatus status;
 
-    BigDecimal amount;
-
-    Instant createdAt = Instant.now();
-
-    public Payment(UUID id, Order order, PaymentStatus status, BigDecimal amount, Instant createdAt)
-    {
-        this.id = id;
-        this.order = order;
-        this.status = status;
-        this.amount = amount;
-        this.createdAt = createdAt;
-    }
-
-    public UUID getId()
-    {
-        return id;
-    }
-
-    public void setId(UUID id)
-    {
-        this.id = id;
-    }
-
-    public Order getOrder()
-    {
-        return order;
-    }
-
-    public void setOrder(Order order)
-    {
-        this.order = order;
-    }
-
-    public PaymentStatus getStatus()
-    {
-        return status;
-    }
-
-    public void setStatus(PaymentStatus status)
-    {
-        this.status = status;
-    }
-
-    public BigDecimal getAmount()
-    {
-        return amount;
-    }
-
-    public void setAmount(BigDecimal amount)
-    {
-        this.amount = amount;
-    }
-
-    public Instant getCreatedAt()
-    {
-        return createdAt;
-    }
-
-    public void setCreatedAt(Instant createdAt)
-    {
-        this.createdAt = createdAt;
-    }
-
-
+    private BigDecimal amount;
+    @Column(nullable = false, length = 30)
+    private String provider = "RAZORPAY";
+    @Column(length = 100)
+    private String providerOrderId;
+    @Column(length = 100)
+    private String providerPaymentId;
+    @Column(length = 30)
+    private String paymentMethod;
+    private Instant updatedAt;
+    @Column(precision = 12, scale = 2, nullable = false)
+    private BigDecimal refundAmount = BigDecimal.ZERO;
+    @Column(length = 500)
+    private String failureReason;
+    private Instant createdAt = Instant.now();
 }

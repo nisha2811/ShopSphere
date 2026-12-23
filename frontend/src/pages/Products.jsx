@@ -30,6 +30,10 @@ export default function Products() {
 
   const [searchParams] = useSearchParams();
   const [q, setQ] = useState('');
+  const [brand, setBrand] = useState('');
+  const [minPrice, setMinPrice] = useState('');
+  const [maxPrice, setMaxPrice] = useState('');
+  const [sort, setSort] = useState('createdAt,desc');
   const [category, setCategory] = useState(
     searchParams.get('category') || ''
   );
@@ -42,7 +46,11 @@ export default function Products() {
     async (
       page = 0,
       searchValue = q,
-      categoryValue = category
+      categoryValue = category,
+      brandValue = brand,
+      minValue = minPrice,
+      maxValue = maxPrice,
+      sortValue = sort
     ) => {
 
       setLoading(true);
@@ -54,9 +62,12 @@ export default function Products() {
           params: {
             q: searchValue.trim() || undefined,
             category: categoryValue || undefined,
+            brand: brandValue.trim() || undefined,
+            min: minValue === '' ? undefined : minValue,
+            max: maxValue === '' ? undefined : maxValue,
             page,
             size: 20,
-            sort: 'createdAt,desc'
+            sort: sortValue
           }
         });
 
@@ -125,7 +136,7 @@ export default function Products() {
         setLoading(false);
       }
     },
-    [q, category]
+    [q, category, brand, minPrice, maxPrice, sort]
   );
 
   useEffect(() => {
@@ -165,23 +176,44 @@ export default function Products() {
 
     setCategory(value);
 
-    load(0, q, value);
+    load(0, q, value, brand, minPrice, maxPrice, sort);
   };
 
   const handleSearch = () => {
-
-    load(0, q, category);
+    if ((minPrice !== '' && Number(minPrice) < 0) || (maxPrice !== '' && Number(maxPrice) < 0)) {
+      setError('Price filters cannot be negative.');
+      return;
+    }
+    if (minPrice !== '' && maxPrice !== '' && Number(minPrice) > Number(maxPrice)) {
+      setError('Minimum price must be less than or equal to maximum price.');
+      return;
+    }
+    load(0, q, category, brand, minPrice, maxPrice, sort);
   };
 
   const clearSearch = () => {
 
     setQ('');
 
-    load(0, '', category);
+    load(0, '', category, brand, minPrice, maxPrice, sort);
   };
 
+  const clearFilters = () => {
+    setQ('');
+    setCategory('');
+    setBrand('');
+    setMinPrice('');
+    setMaxPrice('');
+    setSort('createdAt,desc');
+    load(0, '', '', '', '', '', 'createdAt,desc');
+  };
+
+  const hasActiveFilters = Boolean(
+    q.trim() || category || brand.trim() || minPrice !== '' || maxPrice !== ''
+  );
+
   return (
-    <div className="container">
+    <div className="container products-page">
 
       <div className="page head">
 
@@ -256,6 +288,40 @@ export default function Products() {
 
           </select>
 
+          <input
+            value={brand}
+            onChange={(event) => setBrand(event.target.value)}
+            onKeyDown={(event) => event.key === 'Enter' && handleSearch()}
+            placeholder="Brand"
+            aria-label="Filter by brand"
+          />
+
+          <input
+            type="number"
+            min="0"
+            value={minPrice}
+            onChange={(event) => setMinPrice(event.target.value)}
+            placeholder="Min price"
+            aria-label="Minimum price"
+          />
+
+          <input
+            type="number"
+            min="0"
+            value={maxPrice}
+            onChange={(event) => setMaxPrice(event.target.value)}
+            placeholder="Max price"
+            aria-label="Maximum price"
+          />
+
+          <select value={sort} onChange={(event) => setSort(event.target.value)} aria-label="Sort products">
+            <option value="createdAt,desc">Newest</option>
+            <option value="price,asc">Price: low to high</option>
+            <option value="price,desc">Price: high to low</option>
+            <option value="name,asc">Name: A to Z</option>
+            <option value="name,desc">Name: Z to A</option>
+          </select>
+
           <button
             type="button"
             className="cta"
@@ -268,7 +334,20 @@ export default function Products() {
         </div>
 
       </div>
-      <br/><br/>
+      {!loading && !error && (
+        <div className="results-toolbar">
+          <p aria-live="polite">
+            <strong>{data.totalElements ?? data.content?.length ?? 0}</strong>
+            {' '}products found
+            {q.trim() && <> for <strong>“{q.trim()}”</strong></>}
+          </p>
+          {hasActiveFilters && (
+            <button type="button" className="results-reset" onClick={clearFilters}>
+              Clear filters
+            </button>
+          )}
+        </div>
+      )}
 
       {loading ? (
 
@@ -428,6 +507,12 @@ export default function Products() {
           <p>
             Try another category or search term.
           </p>
+
+          {hasActiveFilters && (
+            <button type="button" className="cta" onClick={clearFilters}>
+              Clear filters
+            </button>
+          )}
 
         </div>
 

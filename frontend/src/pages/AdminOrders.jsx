@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { BarChart3, CheckCircle2, ClipboardList, Search, XCircle } from 'lucide-react';
+import { BarChart3, CheckCircle2, ClipboardList, Search, Truck, X, XCircle } from 'lucide-react';
 import { toast } from 'sonner';
 import api from '../api/http';
 
@@ -29,6 +29,9 @@ export default function AdminOrders()
   const [query, setQuery] = useState('');
   const [status, setStatus] = useState('');
   const [error, setError] = useState('');
+  const [tracking, setTracking] = useState({});
+  const [shipmentOrder, setShipmentOrder] = useState(null);
+  const [savingTracking, setSavingTracking] = useState(false);
 
   const load = () =>
     api.get('/admin/orders')
@@ -41,6 +44,31 @@ export default function AdminOrders()
     load();
   }, []);
 
+  useEffect(() => {
+    if (!shipmentOrder) return undefined;
+    const previousOverflow = document.body.style.overflow;
+    const closeOnEscape = (event) => {
+      if (event.key === 'Escape' && !savingTracking) setShipmentOrder(null);
+    };
+
+    document.body.style.overflow = 'hidden';
+    window.addEventListener('keydown', closeOnEscape);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener('keydown', closeOnEscape);
+    };
+  }, [shipmentOrder, savingTracking]);
+
+  const markCodCollected = async (order) => {
+    try {
+      await api.post(`/orders/admin/${order.id}/cod-collected`);
+      toast.success('COD collection recorded');
+      load();
+    } catch (requestError) {
+      toast.error(requestError.response?.data?.message || 'Unable to record COD collection');
+    }
+  };
+
   const update = async (order, next) => {
     try
     {
@@ -52,6 +80,50 @@ export default function AdminOrders()
     {
       toast.error(requestError.response?.data?.message || 'Invalid order status transition');
     }
+  };
+
+  const updateTrackingDraft = (order, key, value) => {
+    setTracking((old) => ({
+      ...old,
+      [order.id]: {
+        carrier: old[order.id]?.carrier ?? order.shippingCarrier ?? '',
+        trackingNumber: old[order.id]?.trackingNumber ?? order.trackingNumber ?? '',
+        trackingUrl: old[order.id]?.trackingUrl ?? order.trackingUrl ?? '',
+        [key]: value
+      }
+    }));
+  };
+
+  const saveTracking = async (event, order) => {
+    event.preventDefault();
+    const form = tracking[order.id] || {
+      carrier: order.shippingCarrier || '',
+      trackingNumber: order.trackingNumber || '',
+      trackingUrl: order.trackingUrl || ''
+    };
+    setSavingTracking(true);
+    try {
+      await api.patch(`/admin/orders/${order.id}/tracking`, form);
+      toast.success('Tracking details saved');
+      setShipmentOrder(null);
+      await load();
+    } catch (requestError) {
+      toast.error(requestError.response?.data?.message || 'Unable to save tracking details');
+    } finally {
+      setSavingTracking(false);
+    }
+  };
+
+  const openShipmentEditor = (order) => {
+    setTracking((old) => ({
+      ...old,
+      [order.id]: {
+        carrier: order.shippingCarrier || '',
+        trackingNumber: order.trackingNumber || '',
+        trackingUrl: order.trackingUrl || ''
+      }
+    }));
+    setShipmentOrder(order);
   };
 
   const counts = useMemo(
@@ -202,26 +274,56 @@ export default function AdminOrders()
                     </span>
                   ))}
                 </div>
-                <select
-                  className={`status-select ${order.status.toLowerCase()}`}
-                  value={order.status}
-                  onChange={(event) => update(order, event.target.value)}
-                >
-                  {statuses.map((item) => (
-                    <option
-                      value={item}
-                      key={item}
-                      disabled={
-                        item !== order.status && !nextStatuses[order.status]?.includes(item)
-                      }
-                    >
-                      {item.replaceAll('_', ' ')}
-                      {item !== order.status && !nextStatuses[order.status]?.includes(item)
-                        ? ' (locked)'
-                        : ''}
-                    </option>
-                  ))}
-                </select>
+                <div className="order-admin-actions">
+                  <small>
+                    {order.paymentMethod || 'COD'} · {order.paymentStatus || 'PENDING'}
+                    {order.codCollected ? ' · CASH COLLECTED' : ''}
+                  </small>
+                  {order.paymentMethod === 'COD' &&
+                    order.status === 'DELIVERED' &&
+                    !order.codCollected && (
+                      <button className="textbtn" onClick={() => markCodCollected(order)}>
+                        Record cash collected
+                      </button>
+                    )}
+                  <select
+                    className={`status-select ${order.status.toLowerCase()}`}
+                    value={order.status}
+                    onChange={(event) => update(order, event.target.value)}
+                  >
+                    {statuses.map((item) => (
+                      <option
+                        value={item}
+                        key={item}
+                        disabled={
+                          item !== order.status && !nextStatuses[order.status]?.includes(item)
+                        }
+                      >
+                        {item.replaceAll('_', ' ')}
+                        {item !== order.status && !nextStatuses[order.status]?.includes(item)
+                          ? ' (locked)'
+                          : ''}
+                      </option>
+                    ))}
+                  </select>
+                  {['PROCESSING', 'SHIPPED', 'OUT_FOR_DELIVERY'].includes(order.status) && (
+                    <>
+                      {order.shippingCarrier && order.trackingNumber && (
+                        <small className="shipment-saved">
+                          {order.shippingCarrier} · {order.trackingNumber}
+                        </small>
+                      )}
+                      <button
+                        type="button"
+                        className="shipment-trigger"
+                        onClick={() => openShipmentEditor(order)}
+                      >
+                        <Truck size={15} />
+                        {order.shippingCarrier ? 'Edit shipment' : 'Add shipment details'}
+                      </button>
+                    </>
+                  )}
+                </div>
               </div>
             ))}
           </div>
@@ -232,6 +334,93 @@ export default function AdminOrders()
           </div>
         )}
       </section>
+
+      {shipmentOrder && (
+        <div
+          className="modal-backdrop shipment-backdrop"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget && !savingTracking) setShipmentOrder(null);
+          }}
+        >
+          <section
+            className="checkout-modal shipment-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="shipment-modal-title"
+            aria-describedby="shipment-modal-description"
+          >
+            <header className="shipment-modal-heading">
+              <div>
+                <span className="eyebrow">ORDER #{shipmentOrder.id.slice(0, 8).toUpperCase()}</span>
+                <h2 id="shipment-modal-title">Shipment details</h2>
+                <p id="shipment-modal-description">
+                  Add carrier and tracking information for the customer.
+                </p>
+              </div>
+              <button
+                type="button"
+                className="shipment-modal-close"
+                aria-label="Close shipment details"
+                onClick={() => setShipmentOrder(null)}
+                disabled={savingTracking}
+              >
+                <X size={19} />
+              </button>
+            </header>
+
+            <form
+              className="shipment-modal-form"
+              onSubmit={(event) => saveTracking(event, shipmentOrder)}
+            >
+              <label>
+                <span>Carrier <span className="required-mark">Required</span></span>
+                <input
+                  required
+                  maxLength={100}
+                  autoFocus
+                  placeholder="e.g. India Post"
+                  value={tracking[shipmentOrder.id]?.carrier || ''}
+                  onChange={(event) => updateTrackingDraft(shipmentOrder, 'carrier', event.target.value)}
+                />
+              </label>
+              <label>
+                <span>Tracking number <span className="required-mark">Required</span></span>
+                <input
+                  required
+                  maxLength={150}
+                  placeholder="Enter carrier tracking number"
+                  value={tracking[shipmentOrder.id]?.trackingNumber || ''}
+                  onChange={(event) => updateTrackingDraft(shipmentOrder, 'trackingNumber', event.target.value)}
+                />
+              </label>
+              <label className="shipment-link-field">
+                <span>Tracking link <span className="optional-mark">Optional</span></span>
+                <input
+                  type="url"
+                  maxLength={1000}
+                  placeholder="https://carrier.example/track/..."
+                  value={tracking[shipmentOrder.id]?.trackingUrl || ''}
+                  onChange={(event) => updateTrackingDraft(shipmentOrder, 'trackingUrl', event.target.value)}
+                />
+                <small>Use the carrier's secure HTTPS tracking page.</small>
+              </label>
+              <div className="shipment-modal-actions">
+                <button
+                  type="button"
+                  className="textbtn"
+                  onClick={() => setShipmentOrder(null)}
+                  disabled={savingTracking}
+                >
+                  Cancel
+                </button>
+                <button className="cta" disabled={savingTracking}>
+                  {savingTracking ? 'Saving details...' : 'Save shipment details'}
+                </button>
+              </div>
+            </form>
+          </section>
+        </div>
+      )}
     </div>
   );
 }

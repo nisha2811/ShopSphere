@@ -55,8 +55,10 @@ public class AuthController
     }
 
     @PostMapping("/logout")
-    public ResponseEntity<ApiResponse<?>> logout()
+    public ResponseEntity<ApiResponse<?>> logout(HttpServletRequest request)
     {
+        service.logout(extractCookie(request, REFRESH_COOKIE));
+
         ResponseCookie cookie = ResponseCookie.from(REFRESH_COOKIE, "")
                 .httpOnly(true)
                 .secure(secureCookie)

@@ -33,7 +33,7 @@ public record ProductResponse(
                 product.getDiscountPrice(),
                 product.getBrand(),
                 product.getSku(),
-                product.getStockQuantity(),
+                Math.max(0, product.getStockQuantity() - product.getReservedQuantity()),
                 product.getImageUrl(),
                 product.isActive(),
                 category != null ? category.getId() : null,

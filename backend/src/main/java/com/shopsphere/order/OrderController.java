@@ -15,6 +15,7 @@ import org.springframework.web.bind.annotation.RestController;
 import com.shopsphere.user.UserRepository;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
@@ -32,7 +33,10 @@ public class OrderController
     }
 
     record CheckoutRequest(@NotBlank @Size(max = 1000) String shippingAddress,
-            @NotBlank @Pattern(regexp = "COD|CARD|UPI") String paymentMethod)
+            @NotBlank @Pattern(regexp = "COD") String paymentMethod,
+            @Size(max = 40) String couponCode,
+            @Min(0) int pointsToRedeem,
+            @NotBlank @Size(max = 100) String idempotencyKey)
     {
 
     }
@@ -40,7 +44,8 @@ public class OrderController
     @PostMapping
     Order place(Authentication a, @Valid @RequestBody CheckoutRequest r)
     {
-        return s.place(a.getName(), r.shippingAddress(), r.paymentMethod());
+        return s.placeCod(a.getName(), r.shippingAddress(), r.couponCode(),
+                r.pointsToRedeem(), r.idempotencyKey());
     }
 
     @GetMapping
@@ -59,6 +64,12 @@ public class OrderController
     Order cancel(Authentication a, @PathVariable UUID id)
     {
         return s.cancel(a.getName(), id);
+    }
+
+    @PostMapping("/admin/{id}/cod-collected")
+    @PreAuthorize("hasRole('ADMIN')")
+    void codCollected(Authentication a, @PathVariable UUID id) {
+        s.markCodCollected(id, users.findByEmailIgnoreCase(a.getName()).orElseThrow());
     }
 
     @PatchMapping("/admin/{id}/status")

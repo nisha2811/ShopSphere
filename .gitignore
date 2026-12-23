@@ -1,7 +1,9 @@
-# Environment
+# Environment files (only the root template is meant to be tracked)
 .env
 .env.*
-!.env.example
+**/.env
+**/.env.*
+!/.env.example
 
 # Java
 **/target/

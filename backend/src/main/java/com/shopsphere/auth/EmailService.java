@@ -1,6 +1,7 @@
 package com.shopsphere.auth;
 
 import com.shopsphere.user.User;
+import java.io.UnsupportedEncodingException;
 import jakarta.mail.MessagingException;
 import jakarta.mail.internet.MimeMessage;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -20,6 +21,9 @@ public class EmailService
 
     @Value("${app.mail.from:}")
     private String from;
+
+    @Value("${app.mail.from-name:ShopSphere}")
+    private String fromName;
 
     public boolean sendVerification(User user, String link)
     {
@@ -45,6 +49,36 @@ public class EmailService
         );
     }
 
+    public boolean sendNotification(
+            String recipient,
+            String subject,
+            String heading,
+            String copy,
+            String details)
+    {
+        if (!enabled || sender == null)
+        {
+            return false;
+        }
+
+        try
+        {
+            MimeMessage message = sender.createMimeMessage();
+            MimeMessageHelper helper = new MimeMessageHelper(message, true, "UTF-8");
+            helper.setTo(recipient);
+            setFrom(helper);
+            helper.setSubject(subject);
+            helper.setText(notificationTemplate(heading, copy, details), true);
+            sender.send(message);
+            return true;
+        }
+        catch (MessagingException | UnsupportedEncodingException | RuntimeException exception)
+        {
+            System.err.println("Mail delivery failed: " + exception.getClass().getSimpleName());
+            return false;
+        }
+    }
+
     private boolean send(
             User user,
             String subject,
@@ -64,17 +98,14 @@ public class EmailService
             MimeMessageHelper helper = new MimeMessageHelper(message, true, "UTF-8");
             helper.setTo(user.getEmail());
 
-            if (from != null && !from.isBlank())
-            {
-                helper.setFrom(from);
-            }
+            setFrom(helper);
 
             helper.setSubject(subject);
             helper.setText(template(heading, copy, link, button), true);
             sender.send(message);
             return true;
         }
-        catch (MessagingException | RuntimeException exception)
+        catch (MessagingException | UnsupportedEncodingException | RuntimeException exception)
         {
             System.err.println("Mail delivery failed: " + exception.getClass().getSimpleName());
             return false;
@@ -110,9 +141,6 @@ public class EmailService
                                         %s
                                     </a>
                                 </p>
-                                <p style="font-size:13px;line-height:1.5;color:#6e756d">
-                                    If the button does not work, copy this link into your browser:<br>%s
-                                </p>
                             </div>
                             <p style="text-align:center;color:#6e756d;font-size:12px;padding:16px">
                                 ShopSphere
@@ -120,6 +148,55 @@ public class EmailService
                         </div>
                     </body>
                 </html>
-                """.formatted(heading, copy, link, button, link);
+                """.formatted(heading, copy, link, button);
+    }
+
+    private void setFrom(MimeMessageHelper helper) throws MessagingException, UnsupportedEncodingException
+    {
+        if (from != null && !from.isBlank())
+        {
+            String displayName = fromName == null || fromName.isBlank() ? "ShopSphere" : fromName.trim();
+            helper.setFrom(from, displayName);
+        }
+    }
+
+    private String notificationTemplate(String heading, String copy, String details)
+    {
+        String detailHtml = details == null || details.isBlank()
+                ? ""
+                : "<div style=\"margin-top:24px;padding:16px;background:#f5f4ef;border-radius:8px;line-height:1.7\">"
+                        + escape(details).replace("\n", "<br>")
+                        + "</div>";
+
+        return """
+                <!doctype html>
+                <html>
+                    <body style="margin:0;background:#f5f4ef;color:#20241f;font-family:Arial,sans-serif">
+                        <div style="max-width:620px;margin:32px auto;padding:0 18px">
+                            <div style="background:#20241f;color:#f5f4ef;padding:18px 24px;border-radius:12px 12px 0 0;font-size:20px;font-weight:700">
+                                ShopSphere
+                            </div>
+                            <div style="background:#fffefa;border:1px solid #deded6;padding:36px 28px;border-radius:0 0 12px 12px">
+                                <p style="margin:0 0 12px;color:#c45b3b;font-size:11px;letter-spacing:2px;font-weight:700">
+                                    ORDER UPDATE
+                                </p>
+                                <h1 style="margin:0 0 16px;font-size:28px;color:#20241f">%s</h1>
+                                <p style="font-size:16px;line-height:1.6;color:#6e756d">%s</p>
+                                %s
+                            </div>
+                            <p style="text-align:center;color:#6e756d;font-size:12px;padding:16px">ShopSphere</p>
+                        </div>
+                    </body>
+                </html>
+                """.formatted(escape(heading), escape(copy), detailHtml);
+    }
+
+    private String escape(String value)
+    {
+        return value.replace("&", "&amp;")
+                .replace("<", "&lt;")
+                .replace(">", "&gt;")
+                .replace("\"", "&quot;")
+                .replace("'", "&#39;");
     }
 }

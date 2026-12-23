@@ -60,6 +60,9 @@ public class ProductService
         product.setDiscountPrice(request.discountPrice());
         product.setBrand(request.brand().trim());
         product.setSku(request.sku().trim());
+        if (request.stockQuantity() < product.getReservedQuantity()) {
+            throw new ApiException("Stock quantity cannot be lower than currently reserved inventory (" + product.getReservedQuantity() + ")", HttpStatus.CONFLICT);
+        }
         product.setStockQuantity(request.stockQuantity());
         product.setImageUrl(validateImage(request.imageUrl()));
         product.setActive(request.active());

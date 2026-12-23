@@ -56,6 +56,10 @@ public class Product
     @Column(nullable = false)
     int stockQuantity;
 
+    @Column(nullable = false)
+    @JsonIgnore
+    int reservedQuantity;
+
     @Column(columnDefinition = "text")
     String imageUrl;
 

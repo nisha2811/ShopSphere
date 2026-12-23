@@ -44,8 +44,7 @@ export default function Home()
           </h1>
 
           <p>
-            Discover smartphones, audio, gaming gear, wearables and everyday
-            tech essentials — all in one modern shopping experience.
+            Discover a curated collection of smartphones, audio devices, gaming accessories, wearables, and everyday essentials designed to complement your lifestyle.
           </p>
 
           <div className="hero-actions">

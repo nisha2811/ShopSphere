@@ -1,17 +1,20 @@
 package com.shopsphere.security;
 
+import java.util.ArrayList;
 import java.util.List;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.authentication.HttpStatusEntryPoint;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 import org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter;
 import org.springframework.web.cors.CorsConfiguration;
@@ -26,6 +29,9 @@ public class SecurityConfig
 
     @Value("${app.frontend-url}")
     private String frontendUrl;
+
+    @Value("${app.cors.allowed-origins:}")
+    private String additionalCorsOrigins;
 
     public SecurityConfig(JwtFilter filter)
     {
@@ -52,6 +58,7 @@ public class SecurityConfig
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(
                                 "/api/auth/**",
+                                "/api/payments/razorpay/webhook",
                                 "/api/products/**",
                                 "/api/categories/**",
                                 "/error"
@@ -59,6 +66,8 @@ public class SecurityConfig
                         .requestMatchers("/swagger-ui/**", "/swagger-ui.html", "/v3/api-docs/**").permitAll()
                         .requestMatchers("/api/admin/**").hasRole("ADMIN")
                         .anyRequest().authenticated())
+                .exceptionHandling(exceptions -> exceptions
+                        .authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)))
                 .addFilterBefore(filter, UsernamePasswordAuthenticationFilter.class)
                 .build();
     }
@@ -67,7 +76,17 @@ public class SecurityConfig
     CorsConfigurationSource corsConfiguration()
     {
         CorsConfiguration configuration = new CorsConfiguration();
-        configuration.setAllowedOrigins(List.of(frontendUrl));
+        List<String> allowedOrigins = new ArrayList<>();
+        allowedOrigins.add(frontendUrl);
+        for (String origin : additionalCorsOrigins.split(","))
+        {
+            String trimmedOrigin = origin.trim();
+            if (!trimmedOrigin.isEmpty() && !allowedOrigins.contains(trimmedOrigin))
+            {
+                allowedOrigins.add(trimmedOrigin);
+            }
+        }
+        configuration.setAllowedOrigins(allowedOrigins);
         configuration.setAllowedMethods(List.of(
                 HttpMethod.GET.name(),
                 HttpMethod.POST.name(),

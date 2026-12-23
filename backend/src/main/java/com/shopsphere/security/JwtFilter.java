@@ -40,29 +40,22 @@ public class JwtFilter extends OncePerRequestFilter
 
             if (jwt.validAccess(token))
             {
-                try
-                {
-                    String email = jwt.email(token);
+                String email = jwt.email(token);
 
-                    users.findByEmailIgnoreCase(email).ifPresent(user -> {
-                        if (user.isActive()
-                                && user.isEmailVerified()
-                                && user.getTokenVersion() == jwt.tokenVersion(token))
-                        {
-                            SecurityContextHolder.getContext().setAuthentication(
-                                    new UsernamePasswordAuthenticationToken(
-                                            user.getEmail(),
-                                            null,
-                                            List.of(new SimpleGrantedAuthority("ROLE_" + user.getRole()))
-                                    )
-                            );
-                        }
-                    });
-                }
-                catch (Exception ignored)
-                {
-                    // Invalid authentication is handled by Spring Security.
-                }
+                users.findByEmailIgnoreCase(email).ifPresent(user -> {
+                    if (user.isActive()
+                            && user.isEmailVerified()
+                            && user.getTokenVersion() == jwt.tokenVersion(token))
+                    {
+                        SecurityContextHolder.getContext().setAuthentication(
+                                new UsernamePasswordAuthenticationToken(
+                                        user.getEmail(),
+                                        null,
+                                        List.of(new SimpleGrantedAuthority("ROLE_" + user.getRole()))
+                                )
+                        );
+                    }
+                });
             }
         }
 

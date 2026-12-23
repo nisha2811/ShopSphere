@@ -12,12 +12,13 @@ A full-stack e-commerce application: React SPA on a Spring Boot / PostgreSQL bac
 - Email/password auth with email verification, access + refresh JWTs (refresh token in an httpOnly cookie, access token kept in memory — not localStorage), and forgot/reset password flows
 - Role-based access control (CUSTOMER / ADMIN) enforced on the backend
 - Product catalog with categories, product details, reviews
-- Cart, wishlist, checkout with transactional order placement (server-side price/stock re-validation, inventory decrement, order snapshot pricing so historical totals never change)
-- Order cancellation with stock restoration and simulated refund, before shipping
+- Product search with category, brand, price-range and sort filters; product reviews require a delivered purchase
+- Cart, wishlist, checkout with transactional order placement (server-side price/stock re-validation, inventory decrement, order snapshot pricing so historical totals never change), Razorpay card test checkout and cash on delivery
+- Coupon and loyalty support: seeded `WELCOME10` offer, single-use per customer, and points earned after a delivered/paid order
+- Manual carrier tracking, customer support tickets, and a five-day return request and refund workflow with admin review
+- Order cancellation before shipping with stock restoration; paid-order refunds use the refund workflows
 - Admin dashboard: manage products, orders, customers
 - Audit logging of key actions (e.g. order placed)
-
-See [`docs/`](docs/) for architecture, database, auth-flow, order-flow and security notes.
 
 ## Getting started
 
@@ -26,38 +27,29 @@ See [`docs/`](docs/) for architecture, database, auth-flow, order-flow and secur
 - Node.js 18+
 - PostgreSQL running locally
 
-### Backend
+### Local development
+
+Use one project-root environment file for both the backend and frontend:
+
+```bash
+cp .env.example .env
+# Edit .env: set a private JWT_SECRET and your local PostgreSQL credentials.
+# To create local demo accounts, set SEED_DEMO_USERS=true and choose unique passwords.
+```
+
+Start PostgreSQL and create the database named by `DB_NAME`. Then start the backend:
+
 ```bash
 cd backend
-cp .env.example .env   # fill in DB credentials, JWT secret, SMTP creds
-# create the database named in .env (DB_NAME)
 mvn spring-boot:run
 ```
-Flyway will run the migrations in `src/main/resources/db/migration` automatically on startup.
 
-### Frontend
+Flyway applies migrations automatically. In another terminal, start the frontend:
+
 ```bash
 cd frontend
-cp .env.example .env   # defaults work with the Vite dev proxy
 npm install
 npm run dev
 ```
 
-The frontend dev server proxies `/api` to the backend (see `vite.config.js`). The app runs at `http://localhost:5173`, the API at `http://localhost:8088`.
-
-### Demo accounts (when `SEED_DATA_ENABLED=true`)
-- Admin: `admin@shopsphere.local` / `Admin@123`
-- Customer: `customer@shopsphere.local` / `Password@123`
-
-## Project structure
-```
-backend/   Spring Boot API (modular monolith — auth, product, cart, order, payment, review, wishlist, admin, audit)
-frontend/  React SPA (pages, components, Redux store, Axios client with auto refresh)
-docs/      Architecture, database, auth-flow, order-flow and security notes
-```
-
-## Notes
-
-- `JWT_SECRET`, DB credentials and SMTP credentials must be set per environment — see `backend/.env.example`. Never commit a real `.env`.
-- Passwords are BCrypt-hashed (strength 12) and never serialized in API responses.
-- OpenAPI/Swagger UI is available at `/swagger-ui.html` when `OPENAPI_ENABLED=true`.
+The Vite dev server reads the root `.env` and proxies `/api` to the backend. The app runs at `http://localhost:5173`, the API at `http://localhost:8088`. Alternatively, from the project root, run `docker compose up --build`.

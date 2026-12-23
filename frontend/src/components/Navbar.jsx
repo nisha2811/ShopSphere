@@ -69,6 +69,7 @@ export default function Navbar({ dark, setDark })
                       Orders
                     </Link>
                   )}
+                  {user && !admin && <Link to="/support">Support</Link>}
                   {admin && (
                     <>
                       <Link to="/admin">
@@ -84,6 +85,10 @@ export default function Navbar({ dark, setDark })
                       <Link to="/admin/customers">
                         <Users size={15} />
                         Customers
+                      </Link>
+
+                      <Link to="/admin/operations">
+                        Support & returns
                       </Link>
                     </>
                   )}
@@ -217,6 +222,9 @@ export default function Navbar({ dark, setDark })
                     <ShoppingBag size={17} />
                     Cart
                   </Link>
+                  <Link to="/support" onClick={closeMobileMenu}>
+                    Support
+                  </Link>
                 </>
               )}
 
@@ -244,6 +252,10 @@ export default function Navbar({ dark, setDark })
                   >
                     <Users size={17} />
                     Customers
+                  </Link>
+
+                  <Link to="/admin/operations" onClick={closeMobileMenu}>
+                    Support & returns
                   </Link>
                 </>
               )}

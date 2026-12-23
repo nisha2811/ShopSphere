@@ -70,6 +70,31 @@ public class Order
     Instant createdAt = Instant.now();
     Instant updatedAt;
 
+    Instant expiresAt;
+
+    @jakarta.persistence.Column(length = 100)
+    String checkoutIdempotencyKey;
+
+    boolean codCollected = false;
+
+    Instant codCollectedAt;
+
+    Instant deliveredAt;
+
+    @Column(length = 100)
+    String shippingCarrier;
+
+    @Column(length = 150)
+    String trackingNumber;
+
+    @Column(length = 1000)
+    String trackingUrl;
+
+    @Column(length = 40)
+    String couponCode;
+
+    int loyaltyPointsRedeemed;
+
     public Order(UUID id, User user, List<OrderItem> items, OrderStatus status, PaymentStatus paymentStatus, String paymentMethod, BigDecimal subtotal, BigDecimal discount, BigDecimal tax, BigDecimal shippingCost, BigDecimal total, String shippingAddress, Instant createdAt, Instant updatedAt)
     {
         this.id = id;

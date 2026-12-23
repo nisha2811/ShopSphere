@@ -2,12 +2,14 @@ package com.shopsphere;
 
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
+import org.springframework.scheduling.annotation.EnableScheduling;
 
-@SpringBootApplication public class ShopSphereApplication
+@SpringBootApplication
+@EnableScheduling
+public class ShopSphereApplication
 {
     public static void main(String[] args)
     {
-        SpringApplication.run(ShopSphereApplication.class,args);
-        System.out.println("ShopSphere backend is running on port 8088...");
+        SpringApplication.run(ShopSphereApplication.class, args);
     }
 }
