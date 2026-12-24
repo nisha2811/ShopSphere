@@ -1,23 +1,35 @@
-# ---- Build stage ----
-FROM maven:3.9-eclipse-temurin-21 AS build
+
+# ==========================================
+# BUILD STAGE
+# ==========================================
+FROM maven:3.9.11-eclipse-temurin-21 AS build
+
 WORKDIR /app
 
-# Cache dependencies separately from source so `docker build` is fast on rebuilds
+# Copy Maven configuration first
 COPY pom.xml .
-RUN mvn -B dependency:go-offline
 
+# Copy source code
 COPY src ./src
-RUN mvn -B clean package -DskipTests
 
-# ---- Run stage ----
-FROM eclipse-temurin:21-jre-alpine
+# Retry Maven downloads if Maven Central is temporarily unavailable
+RUN for attempt in 1 2 3 4 5; do \
+      mvn -B -ntp -Dmaven.wagon.http.retryHandler.count=5 clean package -DskipTests \
+      && break; \
+      if [ "$attempt" -eq 5 ]; then exit 1; fi; \
+      echo "Maven download failed. Retrying in 15 seconds..."; \
+      sleep 15; \
+    done
+
+# ==========================================
+# RUNTIME STAGE
+# ==========================================
+FROM eclipse-temurin:21-jre
+
 WORKDIR /app
-
-# Run as a non-root user
-RUN addgroup -S spring && adduser -S spring -G spring
-USER spring
 
 COPY --from=build /app/target/*.jar app.jar
 
-EXPOSE 10000
+EXPOSE 8088
+
 ENTRYPOINT ["java", "-jar", "app.jar"]
