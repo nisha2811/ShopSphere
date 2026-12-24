@@ -1,0 +1,163 @@
+
+name: ShopSphere CI
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main, develop]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+
+  # =====================================
+  # BACKEND BUILD AND TEST
+  # =====================================
+  backend:
+    name: Backend Tests - Java 21
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: shopsphere_ci
+          POSTGRES_USER: shopsphere
+          POSTGRES_PASSWORD: shopsphere_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U shopsphere -d shopsphere_ci"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    defaults:
+      run:
+        working-directory: backend
+
+    env:
+      SERVER_PORT: 8088
+      DB_HOST: 127.0.0.1
+      DB_PORT: 5432
+      DB_NAME: shopsphere_ci
+      DB_USERNAME: shopsphere
+      DB_PASSWORD: shopsphere_ci
+
+      JWT_SECRET: ci-only-secret-key-at-least-32-characters-long
+      JWT_ACCESS_EXPIRATION_MS: 900000
+      JWT_REFRESH_EXPIRATION_MS: 604800000
+
+      FRONTEND_URL: http://localhost:5173
+      CORS_ALLOWED_ORIGINS: http://localhost:5173
+      COOKIE_SECURE: "false"
+      COOKIE_SAME_SITE: Strict
+
+      MAIL_ENABLED: "false"
+      MAIL_HOST: localhost
+      MAIL_PORT: 587
+      MAIL_USERNAME: ci@example.test
+      MAIL_PASSWORD: ci-password
+      MAIL_FROM: ci@example.test
+      MAIL_FROM_NAME: ShopSphere CI
+
+      SEED_DATA_ENABLED: "false"
+      SEED_DEMO_USERS: "false"
+      SEED_ADMIN_EMAIL: admin@example.test
+      SEED_ADMIN_PASSWORD: ci-admin-password
+      SEED_CUSTOMER_EMAIL: customer@example.test
+      SEED_CUSTOMER_PASSWORD: ci-customer-password
+
+      OPENAPI_ENABLED: "false"
+
+      RAZORPAY_BASE_URL: https://api.razorpay.com/v1
+      RAZORPAY_KEY_ID: ""
+      RAZORPAY_KEY_SECRET: ""
+      RAZORPAY_WEBHOOK_SECRET: ""
+
+      PAYMENT_RECONCILE_SCAN_MS: 60000
+      PAYMENT_MONITOR_SCAN_MS: 60000
+
+      SHOP_SELLER_LEGAL_NAME: ""
+      SHOP_GSTIN: ""
+      SHOP_SELLER_STATE_CODE: ""
+      SHOP_SELLER_REGISTERED_ADDRESS: ""
+      SHOP_SUPPORT_EMAIL: ""
+      SHOP_SUPPORT_PHONE: ""
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+      - name: Setup Java 21
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+
+      - name: Check Java version
+        run: java -version
+
+      - name: Run Maven tests and verify
+        run: mvn --batch-mode --no-transfer-progress clean verify
+
+  # =====================================
+  # FRONTEND BUILD
+  # =====================================
+  frontend:
+    name: Frontend Build - React
+    runs-on: ubuntu-latest
+
+    defaults:
+      run:
+        working-directory: frontend
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: "20"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build React application
+        run: npm run build
+
+      - name: Verify production output
+        run: test -d dist
+
+  # =====================================
+  # DOCKER IMAGE VALIDATION
+  # =====================================
+  docker:
+    name: Docker Build Validation
+    runs-on: ubuntu-latest
+
+    needs: [backend, frontend]
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+      - name: Build backend Docker image
+        run: |
+          docker build \
+            -t shopsphere-backend:ci \
+            ./backend
+
+      - name: Build frontend Docker image
+        run: |
+          docker build \
+            --build-arg VITE_API_URL=/api \
+            -t shopsphere-frontend:ci \
+            ./frontend
