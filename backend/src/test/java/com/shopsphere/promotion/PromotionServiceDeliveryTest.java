@@ -1,3 +1,4 @@
+
 package com.shopsphere.promotion;
 
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
@@ -8,18 +9,24 @@ import com.shopsphere.order.Order;
 import com.shopsphere.order.OrderStatus;
 import com.shopsphere.payment.PaymentStatus;
 import com.shopsphere.user.User;
+
 import java.math.BigDecimal;
 import java.sql.Timestamp;
 import java.util.UUID;
+
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.jdbc.core.JdbcTemplate;
 
 class PromotionServiceDeliveryTest {
+
     @Test
     void loyaltyAwardUsesJdbcCompatibleTimestamp() {
+
         JdbcTemplate jdbc = org.mockito.Mockito.mock(JdbcTemplate.class);
+
         PromotionService service = new PromotionService(jdbc, null);
+
         User customer = new User();
         customer.setId(UUID.randomUUID());
 
@@ -32,8 +39,21 @@ class PromotionServiceDeliveryTest {
 
         service.awardForDeliveredOrder(order);
 
-        ArgumentCaptor<Object[]> parameters = ArgumentCaptor.forClass(Object[].class);
-        verify(jdbc).update(contains("'EARN'"), parameters.capture());
-        assertInstanceOf(Timestamp.class, parameters.getValue()[5]);
+        ArgumentCaptor<Object[]> parameters =
+                ArgumentCaptor.forClass(Object[].class);
+
+        verify(jdbc).update(
+                contains("'EARN'"),
+                parameters.capture()
+        );
+
+        // Verify that exactly five parameters are passed.
+        assert parameters.getValue().length == 5;
+
+        // Timestamp is the fifth parameter (index 4).
+        assertInstanceOf(
+                Timestamp.class,
+                parameters.getValue()[4]
+        );
     }
 }
