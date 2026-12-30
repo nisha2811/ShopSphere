@@ -1,113 +1,58 @@
-//import axios from 'axios';
-//import { store, clearAuth, saveAuth } from '../store';
-//
-//const api = axios.create({
-//  baseURL: import.meta.env.VITE_API_URL || '/api',
-//  headers: {
-//    'Content-Type': 'application/json'
-//  },
-//  timeout: 10000,
-//  withCredentials: true
-//});
-//
-//let refreshPromise = null;
-//
-//api.interceptors.request.use((config) => {
-//  const token = store.getState().auth.token;
-//
-//  if (token)
-//  {
-//    config.headers.Authorization = `Bearer ${token}`;
-//  }
-//
-//  return config;
-//});
-//
-//api.interceptors.response.use(
-//  (response) => response,
-//  async (error) => {
-//    const status = error.response?.status;
-//    const originalRequest = error.config;
-//
-//    if (
-//      status === 401 &&
-//      !originalRequest?._retry &&
-//      !originalRequest?.url?.includes('/auth/refresh') &&
-//      !originalRequest?.url?.includes('/auth/login') &&
-//      !originalRequest?.url?.includes('/auth/logout') &&
-//      store.getState().auth.token
-//    )
-//    {
-//      originalRequest._retry = true;
-//
-//      try
-//      {
-//        refreshPromise ??= api.post('/auth/refresh')
-//          .then((response) => {
-//            const data = response.data?.data;
-//
-//            if (!data?.accessToken || !data?.user)
-//            {
-//              throw new Error('Invalid refresh response');
-//            }
-//
-//            saveAuth(data.user, data.accessToken);
-//            return data.accessToken;
-//          })
-//          .finally(() => {
-//            refreshPromise = null;
-//          });
-//
-//        const token = await refreshPromise;
-//        originalRequest.headers.Authorization = `Bearer ${token}`;
-//        return api(originalRequest);
-//      }
-//      catch (refreshError)
-//      {
-//        clearAuth();
-//        return Promise.reject(refreshError);
-//      }
-//    }
-//
-//    if (
-//      status === 401 &&
-//      !originalRequest?.url?.includes('/auth/refresh')
-//    )
-//    {
-//      clearAuth();
-//    }
-//
-//    return Promise.reject(error);
-//  }
-//);
-//
-//export default api;
-
-
 import axios from 'axios';
 import { store, clearAuth, saveAuth } from '../store';
 
 const api = axios.create({
   baseURL: (import.meta.env.VITE_API_URL || '/api').replace(/\/$/, ''),
   headers: { 'Content-Type': 'application/json' },
-  // Render Free may need time to wake a sleeping backend.
   timeout: 120000,
   withCredentials: true
 });
 
 let refreshPromise = null;
 
+const dispatchAppEvent = (name) => {
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new Event(name));
+  }
+};
+
+const isAuthEndpoint = (url = '') =>
+  ['/auth/login', '/auth/register', '/auth/refresh', '/auth/logout']
+    .some((path) => url.includes(path));
+
+const unwrapAuthResponse = (response) => response?.data?.data ?? response?.data;
+
 api.interceptors.request.use((config) => {
   const token = store.getState().auth.token;
-  if (token) config.headers.Authorization = `Bearer ${token}`;
+  if (token) {
+    config.headers = config.headers || {};
+    config.headers.Authorization = `Bearer ${token}`;
+  }
   return config;
 });
 
 api.interceptors.response.use(
   (response) => {
-    if (response.config?.url?.includes('/cart')) {
-      window.dispatchEvent(new Event('shopsphere:cart-updated'));
+    const method = String(response.config?.method || 'get').toLowerCase();
+    const url = response.config?.url || '';
+
+    // Only cart mutations should announce a cart change. GET /cart must never
+    // dispatch this event because the Navbar responds by fetching the cart.
+    if (
+      ['/post', '/put', '/patch', '/delete'].includes(`/${method}`) &&
+      url.includes('/cart')
+    ) {
+      dispatchAppEvent('shopsphere:cart-updated');
     }
+
+    if (
+      method !== 'get' &&
+      (url.includes('/orders') || url.includes('/payments/razorpay/verify'))
+    ) {
+      dispatchAppEvent('shopsphere:orders-updated');
+      dispatchAppEvent('shopsphere:notifications-updated');
+    }
+
     return response;
   },
   async (error) => {
@@ -115,38 +60,44 @@ api.interceptors.response.use(
     const originalRequest = error.config;
     const url = originalRequest?.url || '';
 
-    const isAuthEndpoint =
-      url.includes('/auth/login') ||
-      url.includes('/auth/register') ||
-      url.includes('/auth/refresh') ||
-      url.includes('/auth/logout');
-
-    if (status === 401 && !originalRequest?._retry &&
-        !url.includes('/auth/refresh') && !isAuthEndpoint &&
-        store.getState().auth.token) {
+    if (
+      status === 401 &&
+      originalRequest &&
+      !originalRequest._retry &&
+      !isAuthEndpoint(url) &&
+      store.getState().auth.token
+    ) {
       originalRequest._retry = true;
+
       try {
         refreshPromise ??= api.post('/auth/refresh')
           .then((response) => {
-            const data = response.data?.data;
+            const data = unwrapAuthResponse(response);
             if (!data?.accessToken || !data?.user) {
-              throw new Error('Invalid refresh response');
+              throw new Error('The refresh endpoint returned an invalid session.');
             }
             saveAuth(data.user, data.accessToken);
             return data.accessToken;
           })
-          .finally(() => { refreshPromise = null; });
+          .finally(() => {
+            refreshPromise = null;
+          });
 
         const token = await refreshPromise;
+        originalRequest.headers = originalRequest.headers || {};
         originalRequest.headers.Authorization = `Bearer ${token}`;
         return api(originalRequest);
       } catch (refreshError) {
-        clearAuth();
+        // Only a rejected/expired refresh session should sign the user out.
+        const refreshStatus = refreshError.response?.status;
+        if (refreshStatus === 401 || refreshStatus === 403) {
+          clearAuth();
+          dispatchAppEvent('shopsphere:session-expired');
+        }
         return Promise.reject(refreshError);
       }
     }
 
-    if (status === 401 && !url.includes('/auth/refresh')) clearAuth();
     return Promise.reject(error);
   }
 );

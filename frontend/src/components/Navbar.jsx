@@ -65,7 +65,9 @@ export default function Navbar({ dark, setDark }) {
     loadNotifications();
     loadCartCount();
     const refreshCart = () => loadCartCount();
+    const refreshNotifications = () => loadNotifications();
     window.addEventListener('shopsphere:cart-updated', refreshCart);
+    window.addEventListener('shopsphere:notifications-updated', refreshNotifications);
     const timer = window.setInterval(() => {
       loadNotifications();
       loadCartCount();
@@ -73,6 +75,7 @@ export default function Navbar({ dark, setDark }) {
     return () => {
       window.clearInterval(timer);
       window.removeEventListener('shopsphere:cart-updated', refreshCart);
+      window.removeEventListener('shopsphere:notifications-updated', refreshNotifications);
     };
   }, [user?.id, loadNotifications, loadCartCount]);
 

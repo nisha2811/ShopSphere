@@ -20,7 +20,7 @@ public class AuthController
     @Value("${app.cookie.secure:false}")
     private boolean secureCookie;
 
-    @Value("${app.cookie.same-site:Strict}")
+    @Value("${app.cookie.same-site:None}")
     private String sameSite;
 
     public AuthController(AuthService service)

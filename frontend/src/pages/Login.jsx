@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Mail, Lock, Eye, EyeOff } from 'lucide-react';
 import api from '../api/http';
 import { saveAuth } from '../store';
@@ -8,6 +8,7 @@ import { toast } from 'sonner';
 export default function Login()
 {
   const navigate = useNavigate();
+  const location = useLocation();
   const [form, setForm] = useState({
     email: '',
     password: '',
@@ -64,7 +65,8 @@ export default function Login()
       const response = await api.post('/auth/login', form);
       saveAuth(response.data.data.user,response.data.data.accessToken);
       toast.success('Welcome back');
-      navigate('/');
+      const destination = location.state?.from;
+      navigate(typeof destination === 'string' && destination.startsWith('/') ? destination : '/', { replace: true });
     }
     catch (error)
     {

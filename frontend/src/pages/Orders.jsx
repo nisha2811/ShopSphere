@@ -26,19 +26,66 @@ export default function Orders()
   const { id } = useParams();
   const [orders, setOrders] = useState(null);
   const [order, setOrder] = useState(null);
+  const [loadError, setLoadError] = useState('');
+  const [reloadKey, setReloadKey] = useState(0);
   const navigate = useNavigate();
 
   useEffect(() => {
-    if (id) {
-      api.get(`/orders/${id}`)
-        .then((response) => setOrder(response.data))
-        .catch(() => toast.error('Unable to load order'));
-    } else {
-      api.get('/orders')
-        .then((response) => setOrders(response.data))
-        .catch(() => toast.error('Unable to load orders'));
-    }
-  }, [id]);
+    let active = true;
+
+    const load = async () => {
+      setLoadError('');
+      if (id) {
+        setOrder(null);
+      } else {
+        setOrders(null);
+      }
+
+      try {
+        const response = id
+          ? await api.get(`/orders/${id}`)
+          : await api.get('/orders');
+        const data = response.data?.data ?? response.data;
+
+        if (!active) return;
+        if (id) {
+          setOrder(data);
+        } else {
+          setOrders(Array.isArray(data) ? data : []);
+        }
+      } catch (error) {
+        if (!active) return;
+        setLoadError(
+          error.response?.data?.message ||
+          (id ? 'Unable to load order details.' : 'Unable to load your orders.')
+        );
+      }
+    };
+
+    const refresh = () => {
+      load();
+    };
+
+    load();
+    window.addEventListener('shopsphere:orders-updated', refresh);
+
+    return () => {
+      active = false;
+      window.removeEventListener('shopsphere:orders-updated', refresh);
+    };
+  }, [id, reloadKey]);
+
+  if (loadError) {
+    return (
+      <div className="container loading order-load-error" role="alert">
+        <p>{loadError}</p>
+        <button className="cta" type="button" onClick={() => setReloadKey((value) => value + 1)}>
+          Try again
+        </button>
+        {!id && <Link to="/products">Continue shopping</Link>}
+      </div>
+    );
+  }
 
   if (id && !order) return <div className="container loading">Loading order details...</div>;
   if (id) return <OrderDetail order={order} navigate={navigate} />;

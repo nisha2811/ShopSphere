@@ -105,8 +105,7 @@ export default function App() {
     const restoreAuthentication = async () => {
       try {
         const response = await api.post('/auth/refresh');
-
-        const data = response.data?.data;
+        const data = response.data?.data ?? response.data;
 
         if (data?.accessToken && data?.user) {
           saveAuth(data.user, data.accessToken);
@@ -114,7 +113,14 @@ export default function App() {
           clearAuth();
         }
       } catch (error) {
-        clearAuth();
+        const status = error.response?.status;
+
+        // A missing/expired refresh cookie means the session is no longer valid.
+        // Network errors and Render cold-start/5xx responses must not erase a
+        // still-valid access session stored for this browser tab.
+        if (status === 401 || status === 403) {
+          clearAuth();
+        }
       } finally {
         if (mounted) {
           setAuthReady(true);
