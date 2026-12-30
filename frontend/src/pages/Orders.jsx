@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams, useLocation} from 'react-router-dom';
 import { ArrowLeft, ChevronRight, Download, PackageCheck } from 'lucide-react';
 import { toast } from 'sonner';
 import api from '../api/http';
@@ -21,85 +21,154 @@ const date = (value) => {
   return `${day}${suffix} ${parsed.toLocaleDateString('en-IN', { month: 'short', year: 'numeric' })}`;
 };
 
-export default function Orders()
-{
+
+export default function Orders() {
   const { id } = useParams();
-  const [orders, setOrders] = useState(null);
-  const [order, setOrder] = useState(null);
-  const [loadError, setLoadError] = useState('');
-  const [reloadKey, setReloadKey] = useState(0);
   const navigate = useNavigate();
+  const location = useLocation();
+
+  const initialOrder = location.state?.order;
+
+  const [orders, setOrders] = useState(null);
+  const [order, setOrder] = useState(
+    initialOrder?.id === id ? initialOrder : null
+  );
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+
+  const extractData = (response) =>
+    response?.data?.data ?? response?.data;
 
   useEffect(() => {
     let active = true;
 
-    const load = async () => {
-      setLoadError('');
-      if (id) {
-        setOrder(null);
-      } else {
-        setOrders(null);
-      }
+    const loadOrders = async () => {
+      setLoading(true);
+      setError('');
 
       try {
-        const response = id
-          ? await api.get(`/orders/${id}`)
-          : await api.get('/orders');
-        const data = response.data?.data ?? response.data;
-
-        if (!active) return;
         if (id) {
-          setOrder(data);
+          // Show the checkout response immediately when available.
+          const existing = location.state?.order;
+
+          if (existing?.id === id && active) {
+            setOrder(existing);
+          }
+
+          const response = await api.get(`/orders/${id}`);
+          const result = extractData(response);
+
+          if (!result?.id) {
+            throw new Error('Invalid order response');
+          }
+
+          if (active) {
+            setOrder(result);
+          }
         } else {
-          setOrders(Array.isArray(data) ? data : []);
+          const response = await api.get('/orders');
+          const result = extractData(response);
+
+          if (active) {
+            setOrders(Array.isArray(result) ? result : []);
+          }
         }
-      } catch (error) {
-        if (!active) return;
-        setLoadError(
-          error.response?.data?.message ||
-          (id ? 'Unable to load order details.' : 'Unable to load your orders.')
-        );
+      } catch (err) {
+        if (active) {
+          setError(
+            err.response?.data?.message ||
+            err.message ||
+            'Unable to load order information'
+          );
+        }
+      } finally {
+        if (active) {
+          setLoading(false);
+        }
       }
     };
 
-    const refresh = () => {
-      load();
+    loadOrders();
+
+    const refreshOrders = () => {
+      loadOrders();
     };
 
-    load();
-    window.addEventListener('shopsphere:orders-updated', refresh);
+    window.addEventListener(
+      'shopsphere:orders-updated',
+      refreshOrders
+    );
 
     return () => {
       active = false;
-      window.removeEventListener('shopsphere:orders-updated', refresh);
-    };
-  }, [id, reloadKey]);
 
-  if (loadError) {
+      window.removeEventListener(
+        'shopsphere:orders-updated',
+        refreshOrders
+      );
+    };
+  }, [id, location.key]);
+
+  if (loading && (id ? !order : !orders)) {
     return (
-      <div className="container loading order-load-error" role="alert">
-        <p>{loadError}</p>
-        <button className="cta" type="button" onClick={() => setReloadKey((value) => value + 1)}>
-          Try again
-        </button>
-        {!id && <Link to="/products">Continue shopping</Link>}
+      <div className="container loading">
+        Loading your order details...
       </div>
     );
   }
 
-  if (id && !order) return <div className="container loading">Loading order details...</div>;
-  if (id) return <OrderDetail order={order} navigate={navigate} />;
-  if (!orders) return <div className="container loading">Loading orders...</div>;
+  if (error && (id ? !order : !orders)) {
+    return (
+      <div className="container">
+        <div className="empty">
+          <h3>Unable to load your order</h3>
+          <p>{error}</p>
+
+          <button
+            className="cta"
+            onClick={() => window.location.reload()}
+          >
+            Try again
+          </button>
+
+          <br />
+
+          <Link to="/orders">
+            View all orders
+          </Link>
+        </div>
+      </div>
+    );
+  }
+
+  if (id) {
+    return (
+      <OrderDetail
+        order={order}
+        navigate={navigate}
+      />
+    );
+  }
 
   const counts = {
     total: orders.length,
-    pending: orders.filter((item) => ['PLACED', 'CONFIRMED', 'PROCESSING'].includes(item.status)).length,
-    delivered: orders.filter((item) => item.status === 'DELIVERED').length,
-    cancelled: orders.filter((item) => item.status === 'CANCELLED').length
+
+    pending: orders.filter((item) =>
+      ['PLACED', 'CONFIRMED', 'PROCESSING'].includes(item.status)
+    ).length,
+
+    delivered: orders.filter(
+      (item) => item.status === 'DELIVERED'
+    ).length,
+
+    cancelled: orders.filter(
+      (item) => item.status === 'CANCELLED'
+    ).length
   };
 
   return (
     <div className="container">
+
       <div className="page head">
         <div>
           <span className="eyebrow">ACCOUNT</span>
@@ -108,49 +177,70 @@ export default function Orders()
         </div>
       </div>
 
-      <br />
       <div className="stats order-stats">
         <div className="stat">
           <span>Total orders</span>
           <strong>{counts.total}</strong>
         </div>
+
         <div className="stat">
           <span>Pending</span>
           <strong>{counts.pending}</strong>
         </div>
+
         <div className="stat">
           <span>Delivered</span>
           <strong>{counts.delivered}</strong>
         </div>
+
         <div className="stat cancelled-stat">
           <span>Cancelled</span>
           <strong>{counts.cancelled}</strong>
         </div>
       </div>
 
-      <br />
-      <br />
       {!orders.length ? (
         <div className="empty">
           <PackageCheck size={35} />
+
           <h3>No orders yet</h3>
-          <Link className="cta" to="/products">Browse products</Link>
+
+          <p>
+            Your confirmed purchases will appear here.
+          </p>
+
+          <Link className="cta" to="/products">
+            Browse products
+          </Link>
         </div>
       ) : (
         <div className="orders">
           {orders.map((item) => (
-            <Link className="order-card" to={`/orders/${item.id}`} key={item.id}>
+            <Link
+              className="order-card"
+              to={`/orders/${item.id}`}
+              key={item.id}
+            >
               <div>
-                <span className="order-id">#{item.id.slice(0, 8).toUpperCase()}</span>
-                <h3>{item.items?.[0]?.product?.name || 'Product'}</h3>
+                <span className="order-id">
+                  #{item.id.slice(0, 8).toUpperCase()}
+                </span>
+
+                <h3>
+                  {item.items?.[0]?.product?.name || 'Product'}
+                </h3>
+
                 {date(item.createdAt)}
               </div>
+
               <div>
                 <span className={`status ${item.status.toLowerCase()}`}>
                   {item.status.replaceAll('_', ' ')}
                 </span>
+
                 <strong>{money(item.total)}</strong>
               </div>
+
               <ChevronRight />
             </Link>
           ))}

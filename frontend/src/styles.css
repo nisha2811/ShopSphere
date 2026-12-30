@@ -5005,6 +5005,35 @@ button:disabled {
   font-weight: 750;
   white-space: nowrap;
 }
+
+/* Keep cart badge attached to the cart icon */
+.nav-cart-button {
+  position: relative !important;
+  overflow: visible !important;
+  display: inline-grid;
+  place-items: center;
+}
+
+.nav-cart-button > .nav-count-badge {
+  position: absolute;
+  top: -5px;
+  right: -6px;
+  z-index: 5;
+}
+
+/* Notification badge stays attached to bell */
+.notification-trigger {
+  position: relative;
+  overflow: visible;
+}
+
+.notification-trigger > .nav-count-badge {
+  position: absolute;
+  top: -5px;
+  right: -6px;
+  z-index: 5;
+}
+
 .notification-trigger > .nav-count-badge,
 .nav-cart-button > .nav-count-badge {
   position: absolute;

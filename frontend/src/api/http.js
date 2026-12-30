@@ -1,101 +1,125 @@
+
 import axios from 'axios';
 import { store, clearAuth, saveAuth } from '../store';
 
 const api = axios.create({
   baseURL: (import.meta.env.VITE_API_URL || '/api').replace(/\/$/, ''),
-  headers: { 'Content-Type': 'application/json' },
+  headers: {
+    'Content-Type': 'application/json'
+  },
   timeout: 120000,
   withCredentials: true
 });
 
 let refreshPromise = null;
 
-const dispatchAppEvent = (name) => {
-  if (typeof window !== 'undefined') {
-    window.dispatchEvent(new Event(name));
-  }
-};
-
 const isAuthEndpoint = (url = '') =>
-  ['/auth/login', '/auth/register', '/auth/refresh', '/auth/logout']
-    .some((path) => url.includes(path));
-
-const unwrapAuthResponse = (response) => response?.data?.data ?? response?.data;
+  url.includes('/auth/login') ||
+  url.includes('/auth/register') ||
+  url.includes('/auth/refresh') ||
+  url.includes('/auth/logout');
 
 api.interceptors.request.use((config) => {
   const token = store.getState().auth.token;
+
   if (token) {
     config.headers = config.headers || {};
     config.headers.Authorization = `Bearer ${token}`;
   }
+
   return config;
 });
 
 api.interceptors.response.use(
   (response) => {
-    const method = String(response.config?.method || 'get').toLowerCase();
+    const method = (response.config?.method || 'get').toLowerCase();
     const url = response.config?.url || '';
 
-    // Only cart mutations should announce a cart change. GET /cart must never
-    // dispatch this event because the Navbar responds by fetching the cart.
+    // Only cart mutations should update the cart badge.
     if (
-      ['/post', '/put', '/patch', '/delete'].includes(`/${method}`) &&
-      url.includes('/cart')
+      url.includes('/cart') &&
+      ['post', 'patch', 'put', 'delete'].includes(method)
     ) {
-      dispatchAppEvent('shopsphere:cart-updated');
+      window.dispatchEvent(
+        new Event('shopsphere:cart-updated')
+      );
     }
 
+    // Successful order creation/payment updates the order page.
     if (
-      method !== 'get' &&
-      (url.includes('/orders') || url.includes('/payments/razorpay/verify'))
+      (method === 'post' && url === '/orders') ||
+      (method === 'post' && url.includes('/payments/razorpay/verify'))
     ) {
-      dispatchAppEvent('shopsphere:orders-updated');
-      dispatchAppEvent('shopsphere:notifications-updated');
+      window.dispatchEvent(
+        new Event('shopsphere:cart-updated')
+      );
+
+      window.dispatchEvent(
+        new Event('shopsphere:orders-updated')
+      );
     }
 
     return response;
   },
+
   async (error) => {
     const status = error.response?.status;
     const originalRequest = error.config;
     const url = originalRequest?.url || '';
 
+    if (!originalRequest) {
+      return Promise.reject(error);
+    }
+
+    // Never refresh authentication endpoints themselves.
+    if (isAuthEndpoint(url)) {
+      return Promise.reject(error);
+    }
+
     if (
       status === 401 &&
-      originalRequest &&
       !originalRequest._retry &&
-      !isAuthEndpoint(url) &&
       store.getState().auth.token
     ) {
       originalRequest._retry = true;
 
       try {
-        refreshPromise ??= api.post('/auth/refresh')
-          .then((response) => {
-            const data = unwrapAuthResponse(response);
-            if (!data?.accessToken || !data?.user) {
-              throw new Error('The refresh endpoint returned an invalid session.');
-            }
-            saveAuth(data.user, data.accessToken);
-            return data.accessToken;
-          })
-          .finally(() => {
-            refreshPromise = null;
-          });
+        if (!refreshPromise) {
+          refreshPromise = api.post('/auth/refresh')
+            .then((response) => {
+              const data = response.data?.data;
+
+              if (!data?.accessToken || !data?.user) {
+                throw new Error('Invalid refresh response');
+              }
+
+              saveAuth(data.user, data.accessToken);
+
+              return data.accessToken;
+            })
+            .finally(() => {
+              refreshPromise = null;
+            });
+        }
 
         const token = await refreshPromise;
-        originalRequest.headers = originalRequest.headers || {};
-        originalRequest.headers.Authorization = `Bearer ${token}`;
+
+        originalRequest.headers =
+          originalRequest.headers || {};
+
+        originalRequest.headers.Authorization =
+          `Bearer ${token}`;
+
         return api(originalRequest);
+
       } catch (refreshError) {
-        // Only a rejected/expired refresh session should sign the user out.
-        const refreshStatus = refreshError.response?.status;
-        if (refreshStatus === 401 || refreshStatus === 403) {
-          clearAuth();
-          dispatchAppEvent('shopsphere:session-expired');
-        }
+        clearAuth();
         return Promise.reject(refreshError);
       }
+    }
+
+    if (status === 401) {
+      clearAuth();
     }
 
     return Promise.reject(error);

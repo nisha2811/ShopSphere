@@ -112,7 +112,12 @@ export default function Cart() {
         });
         toast.success('Order placed. Pay when it is delivered.');
         setConfirmOpen(false);
-        navigate(`/orders/${response.data.id}`, { replace: true });
+        navigate(`/orders/${response.data.id}`, {
+          replace: true,
+          state: {
+            order: response.data
+          }
+        });
         return;
       }
 
@@ -166,7 +171,12 @@ export default function Cart() {
             });
             setConfirmOpen(false);
             toast.success('Card payment successful. Your order is confirmed.');
-            navigate(`/orders/${verified.data.id}`, { replace: true });
+            navigate(`/orders/${verified.data.id}`, {
+              replace: true,
+              state: {
+                order: verified.data
+              }
+            });
           } catch (error) {
             setCheckingOut(false);
             toast.error(error.response?.data?.message || 'Payment verification failed. Check your order status before retrying.');
