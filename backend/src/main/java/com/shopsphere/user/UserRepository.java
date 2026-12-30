@@ -8,4 +8,6 @@ public interface UserRepository extends JpaRepository<User,UUID>
     Optional<User> findByEmailIgnoreCase(String email);
 
     long countByRole(String role);
+
+    List<User> findAllByRoleAndActiveTrue(String role);
 }

@@ -4,6 +4,7 @@ import com.shopsphere.exception.ApiException;
 import com.shopsphere.security.JwtService;
 import com.shopsphere.user.User;
 import com.shopsphere.user.UserRepository;
+import com.shopsphere.notification.InAppNotificationService;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.SecureRandom;
@@ -26,6 +27,7 @@ public class AuthService
     private final JwtService jwt;
     private final TokenRepository tokens;
     private final EmailService email;
+    private final InAppNotificationService inAppNotifications;
     private final SecureRandom secureRandom = new SecureRandom();
 
     @Value("${app.frontend-url}")
@@ -38,11 +40,24 @@ public class AuthService
             TokenRepository tokens,
             EmailService email)
     {
+        this(users, encoder, jwt, tokens, email, null);
+    }
+
+    @org.springframework.beans.factory.annotation.Autowired
+    public AuthService(
+            UserRepository users,
+            PasswordEncoder encoder,
+            JwtService jwt,
+            TokenRepository tokens,
+            EmailService email,
+            InAppNotificationService inAppNotifications)
+    {
         this.users = users;
         this.encoder = encoder;
         this.jwt = jwt;
         this.tokens = tokens;
         this.email = email;
+        this.inAppNotifications = inAppNotifications;
     }
 
     public long refreshMs()
@@ -66,6 +81,7 @@ public class AuthService
             throw new ApiException("Email is already registered", HttpStatus.CONFLICT);
         }
 
+        boolean newlyCreated = user == null;
         if (user == null)
         {
             user = new User();
@@ -81,6 +97,10 @@ public class AuthService
         user.setAddress(normalize(request.address()));
         user.setEmailVerified(false);
         user = users.save(user);
+        if (newlyCreated && inAppNotifications != null)
+        {
+            inAppNotifications.customerRegistered(user);
+        }
 
         tokens.deleteByUserIdAndType(user.getId(), "VERIFY");
 

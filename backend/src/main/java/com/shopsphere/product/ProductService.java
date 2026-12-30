@@ -2,6 +2,7 @@ package com.shopsphere.product;
 
 import com.shopsphere.category.CategoryRepository;
 import com.shopsphere.exception.ApiException;
+import com.shopsphere.notification.InAppNotificationService;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -13,11 +14,19 @@ public class ProductService
 {
     private final ProductRepository repo;
     private final CategoryRepository cats;
+    private final InAppNotificationService notifications;
 
     public ProductService(ProductRepository repo, CategoryRepository cats)
     {
+        this(repo, cats, null);
+    }
+
+    @org.springframework.beans.factory.annotation.Autowired
+    public ProductService(ProductRepository repo, CategoryRepository cats, InAppNotificationService notifications)
+    {
         this.repo = repo;
         this.cats = cats;
+        this.notifications = notifications;
     }
 
     @Transactional(readOnly = true)
@@ -43,8 +52,8 @@ public class ProductService
     @Transactional
     public Product save(ProductRequest request, UUID id)
     {
-        Product product =
-                id == null ? new Product() : get(id);
+        boolean creating = id == null;
+        Product product = creating ? new Product() : get(id);
 
         product.setName(request.name().trim());
         product.setDescription(request.description().trim());
@@ -67,11 +76,16 @@ public class ProductService
         product.setImageUrl(validateImage(request.imageUrl()));
         product.setActive(request.active());
         product.setCategory(cats.findById(request.categoryId())
-                        .orElseThrow(() -> new ApiException("Category not found", HttpStatus.BAD_REQUEST))
+                .orElseThrow(() -> new ApiException("Category not found", HttpStatus.BAD_REQUEST))
         );
         product.setUpdatedAt(Instant.now());
 
-        return repo.save(product);
+        Product saved = repo.save(product);
+        if (creating && notifications != null)
+        {
+            notifications.productCreated(saved);
+        }
+        return saved;
     }
 
     private String validateImage(String imageUrl)

@@ -33,6 +33,8 @@ export default function Admin()
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState('');
   const [error, setError] = useState('');
+  const [pendingDelete, setPendingDelete] = useState(null);
+  const [deleting, setDeleting] = useState(false);
 
   const load = async () => {
     try
@@ -57,6 +59,15 @@ export default function Admin()
   useEffect(() => {
     load();
   }, []);
+
+  useEffect(() => {
+    if (!pendingDelete) return undefined;
+    const handleKeyDown = (event) => {
+      if (event.key === 'Escape' && !deleting) setPendingDelete(null);
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [pendingDelete, deleting]);
 
   const update = (key, value) => {
     setProduct((old) => ({ ...old, [key]: value }));
@@ -156,17 +167,23 @@ export default function Admin()
     }
   };
 
-  const removeProduct = async (id) => {
-    if (!window.confirm('Hide this product from the shop?')) return;
+  const removeProduct = async () => {
+    if (!pendingDelete || deleting) return;
+    setDeleting(true);
     try
     {
-      await api.delete(`/products/${id}`);
-      toast.success('Product removed from shop');
+      await api.delete(`/products/${pendingDelete.id}`);
+      toast.success(`${pendingDelete.name} is now hidden from the shop`);
+      setPendingDelete(null);
       await load();
     }
     catch (requestError)
     {
       toast.error(requestError.response?.data?.message || 'Unable to remove product');
+    }
+    finally
+    {
+      setDeleting(false);
     }
   };
 
@@ -444,7 +461,7 @@ export default function Admin()
                 <button
                   className="textbtn remove-button"
                   type="button"
-                  onClick={() => removeProduct(item.id)}
+                  onClick={() => setPendingDelete({ id: item.id, name: item.name })}
                 >
                   Remove
                 </button>
@@ -453,6 +470,50 @@ export default function Admin()
           ))}
         </div>
       </section>
+
+      {pendingDelete && (
+        <div
+          className="shopsphere-modal-backdrop"
+          role="presentation"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget && !deleting) setPendingDelete(null);
+          }}
+        >
+          <section
+            className="shopsphere-confirm-modal"
+            role="alertdialog"
+            aria-modal="true"
+            aria-labelledby="remove-product-title"
+            aria-describedby="remove-product-description"
+          >
+            <div className="shopsphere-confirm-icon"><Package size={23} /></div>
+            <span className="eyebrow">PRODUCT MANAGEMENT</span>
+            <h3 id="remove-product-title">Remove product from shop?</h3>
+            <p id="remove-product-description">
+              <strong>{pendingDelete.name}</strong> will no longer appear in the customer shop.
+              Your order history and existing references will be preserved.
+            </p>
+            <div className="shopsphere-confirm-actions">
+              <button
+                type="button"
+                className="textbtn"
+                disabled={deleting}
+                onClick={() => setPendingDelete(null)}
+              >
+                Keep product
+              </button>
+              <button
+                type="button"
+                className="shopsphere-danger-button"
+                disabled={deleting}
+                onClick={removeProduct}
+              >
+                {deleting ? 'Removing…' : 'Yes, remove product'}
+              </button>
+            </div>
+          </section>
+        </div>
+      )}
     </div>
   );
 }

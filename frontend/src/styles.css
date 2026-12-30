@@ -140,7 +140,7 @@
   padding: 11px 15px;
   font-weight: 700;
   cursor: pointer;
-  margin-top: 14px;
+  margin: 14px;
 }
 
 .order-products {
@@ -791,7 +791,7 @@
 }
 
 .cancel-button + .receipt-button {
-  margin-left: 8px;
+  margin: 8px;
 }
 
 .nav nav a {
@@ -4916,475 +4916,194 @@ button:disabled {
   }
 }
 
-
-/* =========================================================
-   Product detail page: natural document scrolling
-   ========================================================= */
-
-/*
- * Keep the browser document as the only vertical scroll container.
- * Avoid fixed viewport heights / nested scrolling on the product page.
- */
-html,
-body,
-#root {
-  min-height: 100%;
-  height: auto;
-}
-
-html {
-  overflow-x: clip;
-  overflow-y: auto;
-  scroll-behavior: smooth;
-}
-
-body {
-  min-width: 320px;
-  overflow-x: clip;
-  overflow-y: auto;
-}
-
-#root {
-  min-height: 100vh;
-  overflow: visible;
-}
-
-main {
-  min-height: 55vh;
-  height: auto;
-  overflow: visible;
-}
-
-.product-detail-page {
-  display: block;
-  min-height: 0;
-  height: auto;
-  overflow: visible;
-  padding-top: clamp(28px, 4vw, 54px);
-  padding-bottom: clamp(40px, 6vw, 76px);
-}
-
-.product-detail-main.detail {
-  display: grid;
-  grid-template-columns: minmax(0, 1.05fr) minmax(0, .95fr);
-  align-items: start;
-  gap: clamp(28px, 5vw, 68px);
-  min-height: 0;
-  height: auto;
-  overflow: visible;
-  padding: 0;
-}
-
-/* The image must move with the page, not stay pinned while scrolling. */
-.product-detail-main .product-image-panel,
-.detail-img.product-image-panel {
-  position: relative !important;
-  inset: auto !important;
-  align-self: start;
+/* ShopSphere admin confirmation and in-app notifications */
+.shopsphere-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1400;
   display: grid;
   place-items: center;
-  width: 100%;
-  min-width: 0;
-  min-height: clamp(320px, 39vw, 540px);
-  max-height: none;
-  height: auto;
-  overflow: hidden;
+  padding: 20px;
+  background: rgba(16, 20, 18, .56);
+  backdrop-filter: blur(6px);
+  animation: shopsphere-fade-in .16s ease both;
+}
+
+.shopsphere-confirm-modal {
+  width: min(100%, 460px);
+  padding: 30px;
   border: 1px solid var(--line);
-  border-radius: 24px;
-  background: color-mix(in srgb, var(--surface) 75%, var(--bg));
-  box-shadow: var(--shadow);
-}
-
-.product-detail-main .product-image-panel img {
-  display: block;
-  width: 100%;
-  height: auto;
-  max-height: 560px;
-  min-height: 280px;
-  object-fit: contain;
-  padding: clamp(18px, 4vw, 48px);
-}
-
-.product-information {
-  min-width: 0;
-  align-self: start;
-  padding: clamp(4px, 1vw, 12px) 0 0;
-}
-
-.product-information h1 {
-  margin: 10px 0 14px;
+  border-radius: 20px;
   color: var(--text);
-  font-size: clamp(30px, 4vw, 46px);
-  font-weight: 850;
-  line-height: 1.12;
-  letter-spacing: -.045em;
-  overflow-wrap: anywhere;
-}
-
-.product-information > p {
-  margin: 0 0 18px;
-  color: var(--muted);
-  line-height: 1.75;
-  overflow-wrap: anywhere;
-}
-
-.product-highlights {
-  display: grid;
-  gap: 10px;
-  margin: 22px 0;
-}
-
-.product-highlights > span {
-  display: flex;
-  align-items: flex-start;
-  gap: 9px;
-  color: var(--muted);
-  font-size: 13px;
-  line-height: 1.55;
-}
-
-.product-highlights svg {
-  flex: 0 0 auto;
-  margin-top: 2px;
-  color: var(--accent2);
-}
-
-.product-detail-main .rating-summary {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 9px;
-  margin: 18px 0;
-  color: var(--muted);
-  font-size: 13px;
-}
-
-.product-detail-main .rating-summary strong {
-  color: var(--text);
-}
-
-.product-detail-main .rating-summary .stars {
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-  color: #c48a32;
-}
-
-.product-detail-main .price {
-  margin: 18px 0;
-  color: var(--text);
-  font-size: clamp(27px, 3vw, 34px);
-  font-weight: 800;
-  letter-spacing: -.035em;
-}
-
-.product-detail-main .stock {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  color: var(--accent2);
-  font-size: 13px;
-}
-
-.product-detail-main .stock.out-of-stock {
-  color: #bd5147;
-}
-
-.product-purchase-actions {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 11px;
-  margin-top: 24px;
-}
-
-.product-purchase-actions .quantity-control {
-  display: inline-flex;
-  flex: 0 0 76px;
-}
-
-.product-purchase-actions input {
-  width: 76px;
-  min-height: 48px;
-  padding: 8px;
-  border: 1px solid var(--line);
-  border-radius: 10px;
   background: var(--surface);
-  color: var(--text);
-  text-align: center;
+  box-shadow: 0 28px 90px rgba(0, 0, 0, .24);
+  animation: shopsphere-modal-in .2s ease both;
 }
 
-.product-purchase-actions .cta {
-  min-height: 48px;
-}
-
-.product-purchase-actions button:disabled {
-  cursor: not-allowed;
-  opacity: .58;
-}
-
-.product-purchase-actions .icon {
-  flex: 0 0 50px;
-  min-width: 50px;
-  min-height: 50px;
-}
-
-/* Reviews are a normal full-width section after the product row. */
-.product-reviews.review-section {
-  position: relative !important;
-  inset: auto !important;
-  display: block;
-  width: 100%;
-  height: auto;
-  min-height: 0;
-  max-height: none;
-  overflow: visible;
-  margin: clamp(30px, 4vw, 52px) 0 0;
-  padding: clamp(22px, 3vw, 34px);
-  border: 1px solid var(--line);
-  border-radius: 18px;
-  background: var(--surface);
-  box-shadow: var(--shadow);
-}
-
-.product-reviews .section-title {
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 12px 20px;
-  margin-bottom: 22px;
-}
-
-.product-reviews .section-title h2 {
-  margin: 6px 0 0;
-  color: var(--text);
-  font-size: clamp(21px, 2.5vw, 27px);
-  line-height: 1.2;
-}
-
-.product-reviews .section-title .muted {
-  color: var(--muted);
-  font-size: 13px;
-}
-
-.product-reviews .review-form {
+.shopsphere-confirm-icon {
   display: grid;
-  gap: 12px;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  margin-bottom: 18px;
+  border-radius: 14px;
+  color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 12%, var(--surface));
 }
 
-.product-reviews .review-stars-input {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 4px;
+.shopsphere-confirm-modal h3 {
+  margin: 9px 0 10px;
+  font-size: clamp(21px, 3vw, 25px);
+  letter-spacing: -.03em;
+}
+
+.shopsphere-confirm-modal p {
   margin: 0;
-}
-
-.product-reviews .review-rating-label {
-  margin-right: 8px;
   color: var(--muted);
-  font-size: 13px;
-  font-weight: 600;
+  line-height: 1.65;
 }
 
-.product-reviews .star-button {
-  min-width: 30px;
-  min-height: 30px;
-  padding: 4px;
+.shopsphere-confirm-modal p strong { color: var(--text); }
+
+.shopsphere-confirm-actions {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 26px;
 }
 
-.product-reviews .review-form textarea {
-  display: block;
-  width: 100%;
-  min-height: 112px;
-  max-height: 320px;
-  resize: vertical;
-  padding: 14px 16px;
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  background: var(--bg);
-  color: var(--text);
+.shopsphere-danger-button {
+  min-height: 43px;
+  padding: 0 17px;
+  border: 0;
+  border-radius: 10px;
+  color: #fff;
+  background: #b83f32;
   font: inherit;
-  line-height: 1.6;
+  font-weight: 650;
+  cursor: pointer;
 }
 
-.product-reviews .review-form textarea:focus {
-  outline: none;
-  border-color: var(--accent);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 14%, transparent);
+.shopsphere-danger-button:hover:not(:disabled) { background: #9f3329; }
+.shopsphere-danger-button:disabled { opacity: .6; cursor: wait; }
+
+.notification-wrap { position: relative; display: inline-flex; }
+.notification-trigger { position: relative; }
+.nav-count-badge {
+  display: inline-grid;
+  place-items: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border: 2px solid var(--surface);
+  border-radius: 999px;
+  color: #fff;
+  background: #c44e37;
+  font-size: 10px;
+  line-height: 1;
+  font-weight: 750;
+  white-space: nowrap;
+}
+.notification-trigger > .nav-count-badge,
+.nav-cart-button > .nav-count-badge {
+  position: absolute;
+  top: -5px;
+  right: -6px;
+}
+.desktop-nav .nav-count-badge { margin-left: 2px; border-color: var(--bg); }
+.mobile-nav .nav-count-badge { margin-left: auto; }
+
+.notification-dismiss {
+  position: fixed;
+  inset: 0;
+  z-index: 1190;
+  border: 0;
+  background: transparent;
+  cursor: default;
 }
 
-.product-reviews .review-form textarea:disabled {
-  cursor: not-allowed;
-  opacity: .7;
+.notification-panel {
+  position: absolute;
+  z-index: 1200;
+  top: calc(100% + 14px);
+  right: -14px;
+  width: min(390px, calc(100vw - 28px));
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 17px;
+  color: var(--text);
+  background: var(--surface);
+  box-shadow: 0 20px 60px rgba(0, 0, 0, .18);
 }
 
-.product-reviews .review-form-footer {
+.notification-panel-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  flex-wrap: wrap;
   gap: 12px;
+  padding: 17px 18px;
+  border-bottom: 1px solid var(--line);
 }
-
-.product-reviews .review-character-count {
-  color: var(--muted);
-  font-size: 12px;
-}
-
-.product-reviews .review-form-footer .cta {
-  min-height: 44px;
-}
-
-.product-reviews .review-list {
-  margin-top: 24px;
-}
-
-.product-reviews .review {
-  padding: 18px 0;
-  border-top: 1px solid var(--line);
-}
-
-.product-reviews .review .stars {
-  display: flex;
+.notification-panel-head > div { display: grid; gap: 3px; }
+.notification-panel-head strong { font-size: 15px; }
+.notification-panel-head small { color: var(--muted); font-size: 11px; }
+.notification-read-all {
+  display: inline-flex;
   align-items: center;
-  gap: 3px;
-  color: #c48a32;
-}
-
-.product-reviews .review p {
-  margin: 8px 0;
-  color: var(--text);
-  line-height: 1.65;
-  overflow-wrap: anywhere;
-}
-
-.product-reviews .review small,
-.product-reviews .no-reviews {
-  color: var(--muted);
-}
-
-.product-detail-state {
-  min-height: 45vh;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 12px;
-  text-align: center;
-}
-
-.product-detail-state p {
-  color: var(--muted);
-}
-
-.product-detail-spinner {
-  width: 28px;
-  height: 28px;
-  border: 3px solid var(--line);
-  border-top-color: var(--accent);
-  border-radius: 50%;
-  animation: product-detail-spin .8s linear infinite;
-}
-
-@keyframes product-detail-spin {
-  to { transform: rotate(360deg); }
-}
-
-.sr-only {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  padding: 0;
-  margin: -1px;
-  overflow: hidden;
-  clip: rect(0, 0, 0, 0);
-  white-space: nowrap;
+  gap: 5px;
   border: 0;
+  color: var(--accent);
+  background: transparent;
+  font: inherit;
+  font-size: 11px;
+  font-weight: 650;
+  cursor: pointer;
 }
+.notification-read-all:disabled { opacity: .45; cursor: default; }
+.notification-list { max-height: 420px; overflow-y: auto; }
+.notification-empty { margin: 0; padding: 27px 20px; color: var(--muted); text-align: center; font-size: 13px; line-height: 1.6; }
+.notification-item {
+  display: grid;
+  grid-template-columns: 8px minmax(0, 1fr) 16px;
+  align-items: start;
+  gap: 11px;
+  width: 100%;
+  padding: 14px 17px;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  color: var(--text);
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+}
+.notification-item:last-child { border-bottom: 0; }
+.notification-item:hover { background: color-mix(in srgb, var(--text) 4%, var(--surface)); }
+.notification-item.unread { background: color-mix(in srgb, var(--accent) 5%, var(--surface)); }
+.notification-dot { width: 7px; height: 7px; margin-top: 6px; border-radius: 50%; background: transparent; }
+.notification-item.unread .notification-dot { background: var(--accent); }
+.notification-copy { display: grid; gap: 4px; min-width: 0; }
+.notification-copy strong { font-size: 12px; }
+.notification-copy > span { color: var(--muted); font-size: 12px; line-height: 1.45; }
+.notification-copy small { margin-top: 2px; color: var(--muted); font-size: 10px; }
+.notification-open-icon { margin-top: 3px; color: var(--muted); }
+
+@keyframes shopsphere-fade-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes shopsphere-modal-in { from { opacity: 0; transform: translateY(10px) scale(.98); } to { opacity: 1; transform: translateY(0) scale(1); } }
 
 @media (max-width: 760px) {
-  .product-detail-main.detail {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 24px;
-  }
-
-  .product-detail-main .product-image-panel {
-    position: relative !important;
-    min-height: 280px;
-    max-height: none;
-  }
-
-  .product-detail-main .product-image-panel img {
-    max-height: 420px;
-    min-height: 240px;
-  }
-
-  .product-information {
-    padding-top: 0;
-  }
-
-  .product-reviews.review-section {
-    margin-top: 28px;
-  }
+  .shopsphere-confirm-modal { padding: 24px 20px; }
+  .shopsphere-confirm-actions { display: grid; grid-template-columns: 1fr 1fr; }
+  .shopsphere-confirm-actions > button { width: 100%; }
+  .notification-panel { position: fixed; top: 72px; right: 12px; }
 }
 
-@media (max-width: 520px) {
-  .product-detail-page {
-    padding-top: 22px;
-    padding-bottom: 38px;
-  }
-
-  .product-detail-main .product-image-panel {
-    min-height: 240px;
-    border-radius: 17px;
-  }
-
-  .product-detail-main .product-image-panel img {
-    min-height: 210px;
-    padding: 16px;
-  }
-
-  .product-purchase-actions {
-    display: grid;
-    grid-template-columns: 70px minmax(0, 1fr) 48px;
-    gap: 8px;
-  }
-
-  .product-purchase-actions .quantity-control,
-  .product-purchase-actions input {
-    width: 100%;
-    min-width: 0;
-  }
-
-  .product-purchase-actions .cta {
-    min-width: 0;
-    padding-inline: 10px;
-    font-size: 13px;
-  }
-
-  .product-purchase-actions .icon {
-    min-width: 46px;
-    width: 46px;
-    height: 46px;
-  }
-
-  .product-reviews.review-section {
-    padding: 20px 16px;
-    border-radius: 15px;
-  }
-
-  .product-reviews .section-title {
-    align-items: flex-start;
-  }
-
-  .product-reviews .review-form-footer {
-    align-items: stretch;
-  }
-
-  .product-reviews .review-form-footer .cta {
-    width: 100%;
-    justify-content: center;
-  }
+.mobile-notification-panel {
+  margin: 0 10px 12px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 13px;
+  background: var(--surface);
 }
+.mobile-notification-panel .notification-panel-head { padding: 12px; }
+.mobile-notification-panel .notification-item { padding: 12px; }

@@ -104,7 +104,12 @@ api.interceptors.request.use((config) => {
 });
 
 api.interceptors.response.use(
-  (response) => response,
+  (response) => {
+    if (response.config?.url?.includes('/cart')) {
+      window.dispatchEvent(new Event('shopsphere:cart-updated'));
+    }
+    return response;
+  },
   async (error) => {
     const status = error.response?.status;
     const originalRequest = error.config;

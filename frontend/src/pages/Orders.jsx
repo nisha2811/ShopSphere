@@ -424,7 +424,7 @@ function OrderDetail({ order, navigate })
             </form>
           )}
                 {order.status !== 'CANCELLED' && (
-                    <button className="cta receipt-button" onClick={downloadReceipt}>
+                    <button className="cancel-button" onClick={downloadReceipt}>
                       <Download size={16} /> Download receipt
                     </button>
                 )}

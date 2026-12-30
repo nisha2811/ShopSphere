@@ -9,6 +9,7 @@ import com.shopsphere.promotion.PromotionService;
 import com.shopsphere.product.*;
 import com.shopsphere.user.*;
 import com.shopsphere.notification.EmailNotificationOutbox;
+import com.shopsphere.notification.InAppNotificationService;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.Instant;
@@ -34,12 +35,23 @@ public class OrderService {
     private final com.shopsphere.payment.InventoryReservationService reservations;
     private final PromotionService promotions;
     private final EmailNotificationOutbox notifications;
+    private final InAppNotificationService inAppNotifications;
 
     public OrderService(UserRepository users, CartRepository carts, CartItemRepository cartItems,
-            ProductRepository products, OrderRepository orders, OrderItemRepository orderItems,
-            PaymentRepository payments, AuditLogRepository audit,
-            com.shopsphere.payment.InventoryReservationService reservations, PromotionService promotions,
-            EmailNotificationOutbox notifications) {
+                        ProductRepository products, OrderRepository orders, OrderItemRepository orderItems,
+                        PaymentRepository payments, AuditLogRepository audit,
+                        com.shopsphere.payment.InventoryReservationService reservations, PromotionService promotions,
+                        EmailNotificationOutbox notifications) {
+        this(users, carts, cartItems, products, orders, orderItems, payments, audit, reservations,
+                promotions, notifications, null);
+    }
+
+    @org.springframework.beans.factory.annotation.Autowired
+    public OrderService(UserRepository users, CartRepository carts, CartItemRepository cartItems,
+                        ProductRepository products, OrderRepository orders, OrderItemRepository orderItems,
+                        PaymentRepository payments, AuditLogRepository audit,
+                        com.shopsphere.payment.InventoryReservationService reservations, PromotionService promotions,
+                        EmailNotificationOutbox notifications, InAppNotificationService inAppNotifications) {
         this.users = users;
         this.carts = carts;
         this.cartItems = cartItems;
@@ -51,6 +63,7 @@ public class OrderService {
         this.reservations = reservations;
         this.promotions = promotions;
         this.notifications = notifications;
+        this.inAppNotifications = inAppNotifications;
     }
 
     private User user(String email) {
@@ -70,7 +83,7 @@ public class OrderService {
 
     @Transactional
     public Order createPendingCardOrder(String email, String address, String couponCode, int points,
-            String idempotencyKey) {
+                                        String idempotencyKey) {
         Order existing = existingCheckout(email, idempotencyKey, "CARD");
         if (existing != null) return existing;
         Order order = createOrder(email, address, "CARD", couponCode, points, idempotencyKey);
@@ -95,7 +108,7 @@ public class OrderService {
     }
 
     private Order createOrder(String email, String address, String method, String couponCode,
-            int points, String idempotencyKey) {
+                              int points, String idempotencyKey) {
         User customer = user(email);
         Cart cart = carts.findByUserId(customer.getId())
                 .orElseThrow(() -> new ApiException("Cart is empty", HttpStatus.BAD_REQUEST));
@@ -159,6 +172,10 @@ public class OrderService {
         log.setEntityId(order.getId().toString());
         log.setDescription(method + " order created; payment pending");
         audit.save(log);
+        if (inAppNotifications != null)
+        {
+            inAppNotifications.orderPlaced(order);
+        }
         return order;
     }
 
@@ -176,7 +193,7 @@ public class OrderService {
 
     @Transactional
     public Order completeRazorpayPayment(String email, UUID orderId, String razorpayOrderId,
-            String razorpayPaymentId) {
+                                         String razorpayPaymentId) {
         Order order = orders.findById(orderId)
                 .orElseThrow(() -> new ApiException("Order not found", HttpStatus.NOT_FOUND));
         if (!order.getUser().getEmail().equalsIgnoreCase(email)) {
@@ -393,6 +410,10 @@ public class OrderService {
             order.setDeliveredAt(Instant.now());
         }
         Order saved = orders.save(order);
+        if (inAppNotifications != null)
+        {
+            inAppNotifications.orderStatusChanged(saved);
+        }
         if (next == OrderStatus.SHIPPED
                 || next == OrderStatus.OUT_FOR_DELIVERY
                 || next == OrderStatus.DELIVERED) {
