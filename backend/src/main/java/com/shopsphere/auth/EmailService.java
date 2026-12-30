@@ -334,7 +334,7 @@ public class EmailService {
         return """
                 <!doctype html>
                 <html><body style="margin:0;background:#f5f4ef;color:#20241f;font-family:Arial,sans-serif">
-                  <div style="max-width:620px;margin:32px auto;padding:0 18px">
+                  <div style="max-width:620px;margin:32px auto;padding:20px 18px">
                     <div style="background:#20241f;color:#f5f4ef;padding:18px 24px;border-radius:12px 12px 0 0;font-size:20px;font-weight:700">ShopSphere</div>
                     <div style="background:#fffefa;border:1px solid #deded6;padding:36px 28px;border-radius:0 0 12px 12px">
                       <p style="margin:0 0 12px;color:#c45b3b;font-size:11px;letter-spacing:2px;font-weight:700">SHOPSPHERE ACCOUNT</p>
@@ -342,8 +342,7 @@ public class EmailService {
                       <p style="font-size:16px;line-height:1.6;color:#6e756d">%s</p>
                       <p style="margin:28px 0"><a href="%s" style="display:inline-block;background:#c45b3b;color:#fff;text-decoration:none;padding:13px 20px;border-radius:8px;font-weight:700">%s</a></p>
                     </div>
-                    <p style="text-align:center;color:#6e756d;font-size:12px;padding:16px">ShopSphere</p>
-                  </div>
+                    </div>
                 </body></html>
                 """.formatted(escape(heading), escape(copy), escape(link), escape(button));
     }
@@ -353,7 +352,7 @@ public class EmailService {
                 "<div style=\"margin-top:24px;padding:16px;background:#f5f4ef;border-radius:8px;line-height:1.7\">" +
                         escape(details).replace("\n", "<br>") + "</div>";
         return """
-                <!doctype html><html><body style="margin:0;background:#f5f4ef;color:#20241f;font-family:Arial,sans-serif">
+                <!doctype html><html><body style="margin:10px;background:#f5f4ef;color:#20241f;font-family:Arial,sans-serif">
                   <div style="max-width:620px;margin:32px auto;padding:0 18px">
                     <div style="background:#20241f;color:#f5f4ef;padding:18px 24px;border-radius:12px 12px 0 0;font-size:20px;font-weight:700">ShopSphere</div>
                     <div style="background:#fffefa;border:1px solid #deded6;padding:36px 28px;border-radius:0 0 12px 12px">
